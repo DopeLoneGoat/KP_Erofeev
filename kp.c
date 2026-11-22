@@ -93,7 +93,7 @@ State process_sequence(State s1, State s2) {
     return STATE_OK;
 }
 
-const char* state_to_string(State s) {
+char* state_to_string(State s) {
     switch (s) {
     case STATE_OK:
         return "НОРМА";
