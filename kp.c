@@ -2,110 +2,106 @@
 #include <locale.h>
 #include <math.h>
 
-#define X_MIN    48.0
-#define X_50     50.0
-#define X_80     80.0
-#define Q_NOM    48.0
-#define TOLERANCE 0.10
-#define STATE_OK  1
-#define STATE_ERR 0
+#define X_MIN_RANGE  20.0
+#define X_MAX_RANGE  120.0
+#define X_50         50.0
+#define X_80         80.0
+#define Q_NOM        48.0
+#define TOLERANCE    0.10
 
-double calc_mean(const double* arr, int n);
-double calc_std(const double* arr, int n);
-double calc_min(const double* arr, int n);
-double calc_max(const double* arr, int n);
-int    read_temperature(double* x);
+typedef enum {
+    STATE_OK = 0,
+    STATE_WARNING = 1,
+    STATE_ALARM = 2
+} State;
+
 double calc_quality(double X);
-int    classify_state(double q);
-int    process_state(int s1, int s2);
+State classify_state(double q);
+State process_sequence(State s1, State s2);
+const char* state_to_string(State s);
 
-int main(void) {
-    double X1, X2, q1, q2, tol;
-    int s1, s2;
+int main() {
+    double X1, X2, q1, q2;
+    State s1, s2, final_state;
+    double tol_low, tol_high;
 
     setlocale(LC_ALL, "RUS");
 
-    printf("Программа мониторинга температуры катализатора\n");
-    printf("Преобразует X в показатель качества Q и контролирует состояние процесса\n\n");
-    printf("Введите два последовательных показания через пробел: X1 X2 = ");
-
-    if (read_temperature(&X1) != 1 || read_temperature(&X2) != 1) {
-        printf("Ошибка ввода данных\n");
+    printf("МОНИТОРИНГ РЕАКТОРА\n");
+    printf("Параметр: Температура катализатора (X)\n");
+    printf("Базовое значение Q0 = %.2f, Допуск +/- %.0f%%\n\n", Q_NOM, TOLERANCE * 100);
+    printf("Введите два последовательных показания температуры (X1 X2): ");
+    if (scanf("%lf %lf", &X1, &X2) != 2) {
+        printf("Ошибка: Неверный формат ввода\n");
         return 1;
     }
 
-    if (X1 <= X_MIN || X2 <= X_MIN) {
-        printf("Ошибка: температура должна быть больше %.0f °C\n", X_MIN);
+    if (X1 < X_MIN_RANGE || X1 > X_MAX_RANGE || X2 < X_MIN_RANGE || X2 > X_MAX_RANGE) {
+        printf("Ошибка: Значения должны быть в диапазоне [%.0f; %.0f]\n", X_MIN_RANGE, X_MAX_RANGE);
         return 1;
     }
 
     q1 = calc_quality(X1);
     q2 = calc_quality(X2);
 
-    printf("\nQ(%.2lf) = %.4lf\n", X1, q1);
-    printf("Q(%.2lf) = %.4lf\n", X2, q2);
+    tol_low = Q_NOM * (1.0 - TOLERANCE);
+    tol_high = Q_NOM * (1.0 + TOLERANCE);
 
-    tol = Q_NOM * TOLERANCE;
-    printf("Допустимый диапазон Q: [%.2lf; %.2lf]\n", Q_NOM - tol, Q_NOM + tol);
+    printf("\n--- Результаты расчёта ---\n");
+    printf("Допустимый диапазон Q: [%.2f; %.2f]\n", tol_low, tol_high);
 
     s1 = classify_state(q1);
+    printf("Измерение 1: X=%.2f -> Q=%.4f [%s]\n", X1, q1, state_to_string(s1));
     s2 = classify_state(q2);
+    printf("Измерение 2: X=%.2f -> Q=%.4f [%s]\n", X2, q2, state_to_string(s2));
+    final_state = process_sequence(s1, s2);
 
-    process_state(s1, s2);
+    printf("\n ИТОГОВОЕ СОСТОЯНИЕ ПРОЦЕССА: %s \n", state_to_string(final_state));
 
     return 0;
 }
 
-int read_temperature(double* x) {
-    return scanf("%lf", x);
-}
-
 double calc_quality(double X) {
     if (X < X_50) {
-        return 3.0 * log(X - X_MIN) + 10.0;
+        return 3.0 * log(X - 48.0) + 10.0;
     }
     else if (X <= X_80) {
         return 2.0 * (X - 65.0) + 48.0;
     }
     else {
-        return 5.0 * sqrt(X - X_80 + 1.0) + 58.0;
+        return 5.0 * sqrt(X - 79.0) + 58.0;
     }
 }
 
-int classify_state(double q) {
-    double tol = Q_NOM * TOLERANCE;
-    if (q >= Q_NOM - tol && q <= Q_NOM + tol) {
+State classify_state(double q) {
+    double tol_low = Q_NOM * (1.0 - TOLERANCE);
+    double tol_high = Q_NOM * (1.0 + TOLERANCE);
+
+    if (q >= tol_low && q <= tol_high) {
         return STATE_OK;
     }
-    return STATE_ERR;
+    return STATE_WARNING;
 }
 
-int process_state(int s1, int s2) {
-    if (s1 == STATE_ERR && s2 == STATE_ERR) {
-        printf("Состояние: Отклонение\n");
+State process_sequence(State s1, State s2) {
+    if (s1 == STATE_WARNING && s2 == STATE_WARNING) {
+        return STATE_ALARM;
     }
-    else {
-        printf("Состояние: Норма\n");
+    if (s1 == STATE_WARNING || s2 == STATE_WARNING) {
+        return STATE_WARNING;
     }
-    return 0;
+    return STATE_OK;
 }
 
-double calc_mean(const double* arr, int n) {
-    (void)arr; (void)n;
-    return 0.0;
-}
-
-double calc_std(const double* arr, int n) {
-    (void)arr; (void)n;
-    return 0.0;
-}
-
-double calc_min(const double* arr, int n) {
-    (void)arr; (void)n;
-    return 0.0;
-}
-
-double calc_max(const double* arr, int n) {
-    (void)arr; (void)n;
-    return 0.0;
+const char* state_to_string(State s) {
+    switch (s) {
+    case STATE_OK:
+        return "НОРМА";
+    case STATE_WARNING:
+        return "ПРЕДУПРЕЖДЕНИЕ";
+    case STATE_ALARM:
+        return "ТРЕВОГА";
+    default:
+        return "НЕИЗВЕСТНО";
+    }
 }
