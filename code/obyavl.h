@@ -27,3 +27,4 @@ State process_sequence(State prev, State curr);
 const char* state_to_string(State s);
 int process_file(const char* input_file, const char* output_file);
 void show_menu();
+void run_interactive_mode();
