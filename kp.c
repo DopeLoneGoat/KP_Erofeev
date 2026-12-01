@@ -1,3 +1,10 @@
+/*
+ *   МОНИТОРИНГ РЕАКТОРА: температура катализатора
+ *   Читает измерения X из файла, вычисляет показатель качества
+ *   Q по формуле, определяет состояние процесса по двум последовательным отклонениям.
+ *   Результаты выводятся или на экран или в файл отчёта.
+ */
+
 #include <stdio.h>
 #include <locale.h>
 #include <math.h>
@@ -6,11 +13,11 @@
 
 #define X_MIN_RANGE 20.0
 #define X_MAX_RANGE 120.0
-#define X_50 50.0
-#define X_80 80.0
-#define Q_NOM 48.0
-#define TOLERANCE 0.10
-#define MAX_LINE 256
+#define X_50        50.0
+#define X_80        80.0
+#define Q_NOM       48.0
+#define TOLERANCE   0.10
+#define MAX_LINE    256
 
 #define DEFAULT_INPUT  "temp.txt"
 #define DEFAULT_OUTPUT "report.txt"
@@ -28,18 +35,27 @@ const char* state_to_string(State s);
 int process_file(const char* input_file, const char* output_file);
 void show_menu();
 
+/*
+ * Автоматический режим, если передано имя файла или с меню.
+ * @param argc количество символов в одной строке
+ * @param argv массив строк
+ * @return 0 при успехе
+ */
 int main(int argc, char* argv[]) {
     setlocale(LC_ALL, "RUS");
     int choice;
+
     printf("=== МОНИТОРИНГ РЕАКТОРА ===\n");
     printf("Параметр: Температура катализатора (X)\n");
     printf("Q0 = %.2f, допуск +/- %.0f%%\n\n", Q_NOM, TOLERANCE * 100);
 
+    /* Автоматический режим, имя файла если есть */
     if (argc >= 2) {
         printf("Автоматический режим: файл %s\n", argv[1]);
         return process_file(argv[1], NULL);
     }
 
+    /* Режим с меню */
     while (1) {
         show_menu();
 
@@ -70,6 +86,9 @@ int main(int argc, char* argv[]) {
     return 0;
 }
 
+/*
+ * Выводит меню программы на экран.
+ */
 void show_menu() {
     printf("========= МЕНЮ ПРОГРАММЫ =========\n");
     printf("1 - Обработать файл - вывод на экран\n");
@@ -79,6 +98,14 @@ void show_menu() {
     printf("Ваш выбор: ");
 }
 
+/*
+ * Обрабатывает файл измерений температуры.
+ * Для каждой строки X, Q, состояние, вывод.
+ * Тревога, толко если два последовательных отклонения
+ * @param input_file имя входного файла
+ * @param output_file имя файла отчёта
+ * @return 0 при успехе, 1 при ошибке открытия
+ */
 int process_file(const char* input_file, const char* output_file) {
     FILE* fin = fopen(input_file, "r");
     if (fin == NULL) {
@@ -96,6 +123,7 @@ int process_file(const char* input_file, const char* output_file) {
         }
     }
 
+    /* Выбираем куда выводить в файл отчёта или экран */
     FILE* out;
     if (fout != NULL) {
         out = fout;
@@ -165,6 +193,14 @@ int process_file(const char* input_file, const char* output_file) {
     return 0;
 }
 
+/*
+ * Вычисляет показатель качества Q по температуре X по данной формуле в моем варианте:
+ * X < 50: Q = 3*ln(X-48) + 10
+ * 50 <= X <= 80: Q = 2*(X-65) + 48
+ * X > 80: Q = 5*sqrt(X-79) + 58
+ * @param X температура катализатора
+ * @return значение показателя Q
+ */
 double calc_quality(double X) {
     if (X < X_50) {
         return 3.0 * log(X - 48.0) + 10.0;
@@ -177,6 +213,12 @@ double calc_quality(double X) {
     }
 }
 
+/*
+ * Классифицирует одно измерение по значению Q.
+ * Допустимый диапазон = [43.2; 52.8].
+ * @param q значение показателя качества
+ * @return норма или отклонение
+ */
 State classify_state(double q) {
     double tol_low = Q_NOM * (1.0 - TOLERANCE);
     double tol_high = Q_NOM * (1.0 + TOLERANCE);
@@ -185,6 +227,12 @@ State classify_state(double q) {
     return STATE_WARNING;
 }
 
+/*
+ * Определяет итоговое состояние по двум последоватеьным отклонениям
+ * @param prev состояние предыдущего измерения
+ * @param curr состояние текущего измерения
+ * @return STATE_ALARM, STATE_WARNING или STATE_OK
+ */
 State process_sequence(State prev, State curr) {
     if (prev == STATE_WARNING && curr == STATE_WARNING)
         return STATE_ALARM;
@@ -193,6 +241,11 @@ State process_sequence(State prev, State curr) {
     return STATE_OK;
 }
 
+/*
+ * Переводит код состояния в строку для вывода.
+ * @param s код состояния
+ * @return понятное название состояния
+ */
 const char* state_to_string(State s) {
     switch (s) {
     case STATE_OK:      
@@ -201,7 +254,7 @@ const char* state_to_string(State s) {
         return "ПРЕДУПРЕЖДЕНИЕ";
     case STATE_ALARM:   
         return "ТРЕВОГА";
-    default:           
+    default:            
         return "НЕИЗВЕСТНО";
     }
 }
