@@ -1,4 +1,4 @@
-﻿#include <stdio.h>
+#include <stdio.h>
 #include <locale.h>
 #include <math.h>
 #include <string.h>
@@ -175,5 +175,40 @@ const char* state_to_string(State s) {
         return "ТРЕВОГА";
     default:
         return "НЕИЗВЕСТНО";
+    }
+}
+
+/**
+ * Интерактивный режим работы программы с меню.
+ * Цикл повторяется, пока пользователь не выберет выход.
+ */
+void run_interactive_mode() {
+    int choice;
+
+    while (1) {
+        show_menu();
+
+        if (scanf("%d", &choice) != 1) {
+            while (getchar() != '\n');
+            printf("\nОшибка ввода. Попробуйте снова.\n");
+            continue;
+        }
+
+        switch (choice) {
+        case 1:
+            printf("\n--- Вывод на экран ---\n");
+            process_file(DEFAULT_INPUT, NULL);
+            break;
+        case 2:
+            printf("\n--- Вывод в файл ---\n");
+            process_file(DEFAULT_INPUT, DEFAULT_OUTPUT);
+            break;
+        case 3:
+            printf("\nПрограмма завершена.\n");
+            return;
+        default:
+            printf("\nНеверный выбор. Попробуйте снова.\n");
+            break;
+        }
     }
 }
