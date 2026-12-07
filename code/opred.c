@@ -28,7 +28,7 @@ void show_menu() {
 int process_file(const char* input_file, const char* output_file) {
     FILE* fin = fopen(input_file, "r");
     if (fin == NULL) {
-        printf("Ошибка: не удалось открыть файл %s\n", input_file);
+        fprintf(stderr,"Ошибка: не удалось открыть файл %s\n", input_file);
         return 1;
     }
 
@@ -36,7 +36,7 @@ int process_file(const char* input_file, const char* output_file) {
     if (output_file != NULL) {
         fout = fopen(output_file, "w");
         if (fout == NULL) {
-            printf("Ошибка: не удалось создать файл \"%s\"\n", output_file);
+            fprintf(stderr,"Ошибка: не удалось создать файл \"%s\"\n", output_file);
             fclose(fin);
             return 1;
         }
@@ -68,13 +68,13 @@ int process_file(const char* input_file, const char* output_file) {
         line_num++;
 
         if (sscanf(line, "%lf", &X) != 1) {
-            fprintf(out, "%4d | ???      | ???        | НЕКОРРЕКТНАЯ ЗАПИСЬ\n", line_num);
+            fprintf(stderr, "%4d | ???      | ???        | НЕКОРРЕКТНАЯ ЗАПИСЬ\n", line_num);
             errors++;
             continue;
         }
 
         if (X < X_MIN_RANGE || X > X_MAX_RANGE) {
-            fprintf(out, "%4d | %8.2f | ???        | ВНЕ ДИАПАЗОНА\n", line_num, X);
+            fprintf(stderr, "%4d | %8.2f | ???        | ВНЕ ДИАПАЗОНА\n", line_num, X);
             errors++;
             continue;
         }
@@ -91,15 +91,15 @@ int process_file(const char* input_file, const char* output_file) {
     }
 
     if (fclose(fin) != 0) {
-        printf("Ошибка: не удалось закрыть входной файл\n");
+        fprintf(stderr,"Ошибка: не удалось закрыть входной файл\n");
     }
     if (fout != NULL && fclose(fout) != 0) {
-        printf("Ошибка: не удалось закрыть выходной файл\n");
+        fprintf(stderr,"Ошибка: не удалось закрыть выходной файл\n");
     }
 
     printf("\n--- Итог ---\n");
     if (line_num == 0) {
-        printf("Файл пуст.\n");
+        fprintf(stderr,"Файл пуст.\n");
     }
     else {
         printf("Всего строк: %d\n", line_num);
@@ -190,7 +190,7 @@ void run_interactive_mode() {
 
         if (scanf("%d", &choice) != 1) {
             while (getchar() != '\n');
-            printf("\nОшибка ввода. Попробуйте снова.\n");
+            fprintf(stderr,"\nОшибка ввода. Попробуйте снова.\n");
             continue;
         }
 
@@ -207,7 +207,7 @@ void run_interactive_mode() {
             printf("\nПрограмма завершена.\n");
             return;
         default:
-            printf("\nНеверный выбор. Попробуйте снова.\n");
+            fprintf(stderr,"\nНеверный выбор. Попробуйте снова.\n");
             break;
         }
     }
