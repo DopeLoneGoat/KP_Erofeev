@@ -1,9 +1,4 @@
 #include <stdio.h>
-#include <locale.h>
-#include <math.h>
-#include <string.h>
-#include <windows.h>
-
 #define X_MIN_RANGE 20.0
 #define X_MAX_RANGE 120.0
 #define X_50 50.0
@@ -26,5 +21,4 @@ State classify_state(double q);
 State process_sequence(State prev, State curr);
 const char* state_to_string(State s);
 int process_file(const char* input_file, const char* output_file);
-void show_menu();
 void run_interactive_mode();
