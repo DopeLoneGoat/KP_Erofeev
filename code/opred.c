@@ -1,34 +1,30 @@
 #include <stdio.h>
-#include <locale.h>
 #include <math.h>
 #include <string.h>
-#include <windows.h>
 #include "obyavl.h"
 
 /*
- * Выводит меню программы на экран.
- */
-void show_menu() {
-    printf("========= МЕНЮ ПРОГРАММЫ =========\n");
-    printf("1 - Обработать файл - вывод на экран\n");
-    printf("2 - Обработать файл - вывод в отчёт\n");
-    printf("3 - Выход\n");
-    printf("==================================\n");
-    printf("Ваш выбор: ");
-}
-
-/*
- * Обрабатывает файл измерений температуры.
+ * Обрабатывает измерения температуры из файла или stdin.
  * Для каждой строки X, Q, состояние, вывод.
- * Тревога, толко если два последовательных отклонения
+ * Тревога, только если два последовательных отклонения.
  * @param input_file имя входного файла
  * @param output_file имя файла отчёта
  * @return 0 при успехе, 1 при ошибке открытия
-*/
+ */
 int process_file(const char* input_file, const char* output_file) {
-    FILE* fin = fopen(input_file, "r");
+
+    /* Выбираем источник входных данных */
+    FILE* fin;
+
+    if (input_file == NULL || strcmp(input_file, "-") == 0) {
+        fin = stdin;
+    }
+    else {
+        fin = fopen(input_file, "r");
+    }
+
     if (fin == NULL) {
-        fprintf(stderr,"Ошибка: не удалось открыть файл %s\n", input_file);
+        fprintf(stderr, "Ошибка: не удалось открыть файл %s\n", input_file);
         return 1;
     }
 
@@ -36,8 +32,12 @@ int process_file(const char* input_file, const char* output_file) {
     if (output_file != NULL) {
         fout = fopen(output_file, "w");
         if (fout == NULL) {
-            fprintf(stderr,"Ошибка: не удалось создать файл \"%s\"\n", output_file);
-            fclose(fin);
+            fprintf(stderr, "Ошибка: не удалось создать файл \"%s\"\n", output_file);
+
+            if (fin != stdin) {
+                fclose(fin);
+            }
+
             return 1;
         }
     }
@@ -56,7 +56,14 @@ int process_file(const char* input_file, const char* output_file) {
     int line_num = 0, errors = 0, alarms = 0;
 
     fprintf(out, "=== МОНИТОРИНГ РЕАКТОРА ===\n");
-    fprintf(out, "Файл: %s\n", input_file);
+
+    if (fin == stdin) {
+        fprintf(out, "Источник данных: stdin\n");
+    }
+    else {
+        fprintf(out, "Файл: %s\n", input_file);
+    }
+
     fprintf(out, "Q0 = %.2f, допуск +/- %.0f%%\n", Q_NOM, TOLERANCE * 100);
     fprintf(out, "Допустимый диапазон Q: [%.2f; %.2f]\n\n",
         Q_NOM * (1.0 - TOLERANCE), Q_NOM * (1.0 + TOLERANCE));
@@ -90,16 +97,17 @@ int process_file(const char* input_file, const char* output_file) {
         prev_state = curr_state;
     }
 
-    if (fclose(fin) != 0) {
-        fprintf(stderr,"Ошибка: не удалось закрыть входной файл\n");
+    if (fin != stdin && fclose(fin) != 0) {
+        fprintf(stderr, "Ошибка: не удалось закрыть входной файл\n");
     }
+
     if (fout != NULL && fclose(fout) != 0) {
-        fprintf(stderr,"Ошибка: не удалось закрыть выходной файл\n");
+        fprintf(stderr, "Ошибка: не удалось закрыть выходной файл\n");
     }
 
     printf("\n--- Итог ---\n");
     if (line_num == 0) {
-        fprintf(stderr,"Файл пуст.\n");
+        fprintf(stderr, "Файл пуст.\n");
     }
     else {
         printf("Всего строк: %d\n", line_num);
@@ -147,7 +155,7 @@ State classify_state(double q) {
 }
 
 /*
- * Определяет итоговое состояние по двум последоватеьным отклонениям
+ * Определяет итоговое состояние по двум последовательным отклонениям
  * @param prev состояние предыдущего измерения
  * @param curr состояние текущего измерения
  * @return STATE_ALARM, STATE_WARNING или STATE_OK
@@ -177,7 +185,6 @@ const char* state_to_string(State s) {
         return "НЕИЗВЕСТНО";
     }
 }
-
 /**
  * Интерактивный режим работы программы с меню.
  * Цикл повторяется, пока пользователь не выберет выход.
@@ -186,11 +193,16 @@ void run_interactive_mode() {
     int choice;
 
     while (1) {
-        show_menu();
+        printf("========= МЕНЮ ПРОГРАММЫ =========\n");
+        printf("1 - Обработать файл - вывод на экран\n");
+        printf("2 - Обработать файл - вывод в отчёт\n");
+        printf("3 - Выход\n");
+        printf("==================================\n");
+        printf("Ваш выбор: ");
 
         if (scanf("%d", &choice) != 1) {
             while (getchar() != '\n');
-            fprintf(stderr,"\nОшибка ввода. Попробуйте снова.\n");
+            fprintf(stderr, "\nОшибка ввода. Попробуйте снова.\n");
             continue;
         }
 
@@ -207,7 +219,7 @@ void run_interactive_mode() {
             printf("\nПрограмма завершена.\n");
             return;
         default:
-            fprintf(stderr,"\nНеверный выбор. Попробуйте снова.\n");
+            fprintf(stderr, "\nНеверный выбор. Попробуйте снова.\n");
             break;
         }
     }
