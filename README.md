@@ -32,10 +32,12 @@ $$
 ### Блок-схемы
 
 **Основная блок-схема 1:**  
-![Основная блок-схема 1](kp1.png)
+<img width="679" height="802" alt="kpp1" src="https://github.com/user-attachments/assets/384c4636-6220-4dfa-9c5d-cc5262fcf416" />
+
 
 **Статистический анализ блок-схема 2:**  
-![Статистический анализ блок-схема 2](kp2.png)
+<img width="562" height="522" alt="kpp2" src="https://github.com/user-attachments/assets/1b924dcd-02ef-45ba-8912-d1cf4c6be7d5" />
+
 
 ### Информация о разработчике
 
