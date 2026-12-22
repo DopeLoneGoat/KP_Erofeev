@@ -64,21 +64,18 @@ $$
 
 ### 1.1. Выбор режима запуска
 
-![Выбор источника данных и режима меню](images/main.png)
+<img width="1091" height="800" alt="main" src="https://github.com/user-attachments/assets/6b8b00de-345a-438c-b7fa-8d203d543f86" />
 
-[Открыть исходник схемы main в формате Draw.io](diagrams/main.drawio)
 
 ### 1.2. Обработка потока и подсчёт тревог
 
-![Обработка потока измерений](images/process_file.png)
+<img width="1188" height="1238" alt="process_file" src="https://github.com/user-attachments/assets/1f9a2d37-9c4e-4e27-81b0-7379f74af2e4" />
 
-[Исходник схемы обработки потока](diagrams/process_file.drawio)
 
 ### 1.3. Вычисление показателя качества
 
-![Ветви функции calc_quality](images/calc_quality.png)
+<img width="1048" height="722" alt="calc_quality" src="https://github.com/user-attachments/assets/d727288b-0d9d-4676-a469-6cd284c4662c" />
 
-[Исходник схемы вычисления Q](diagrams/calc_quality.drawio)
 
 ## 2. Реализация программы
 
